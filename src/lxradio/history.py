@@ -162,7 +162,10 @@ class History:
             self._backup_and_reset(exc)
             return
 
-        lines = raw.splitlines()
+        # splitlines() also splits on Unicode separators inside JSON strings.
+        # A final newline terminates the last record, so don't count an extra
+        # line when deciding whether a malformed record is the last one.
+        lines = raw.removesuffix("\n").split("\n")
         entries: list[HistoryEntry] = []
 
         def skip_last_or_reset(index: int, exc: Exception) -> bool:

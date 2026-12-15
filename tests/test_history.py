@@ -53,7 +53,8 @@ class TestHistory:
         assert len(entries) == 5
         assert [e.station_id for e in entries] == ["6", "5", "4", "3", "2"]
 
-    def test_load_skips_malformed_last_line(self, tmp_path, monkeypatch):
+    @pytest.mark.parametrize("ending", ["", "\n"])
+    def test_load_skips_malformed_last_line(self, tmp_path, monkeypatch, ending):
         test_file = tmp_path / "history.jsonl"
         valid = json.dumps({
             "timestamp": 1.0,
@@ -68,7 +69,7 @@ class TestHistory:
             "favicon": "",
             "song_title": "",
         })
-        test_file.write_text(valid + "\nNOT JSON")
+        test_file.write_text(valid + "\nNOT JSON" + ending)
         monkeypatch.setattr("lxradio.history._HISTORY_FILE", test_file)
         monkeypatch.setattr("lxradio.history._CONFIG_DIR", tmp_path)
         h = History()
@@ -186,6 +187,17 @@ class TestHistory:
         assert len(entries) == 1
         assert entries[0].station_id == "1"
         assert entries[0].song_title == "Song A"
+
+    @pytest.mark.parametrize("separator", ["\u0085", "\u2028", "\u2029"])
+    def test_unicode_line_separators_survive_reload(self, tmp_path, separator):
+        h = History()
+        h.add(self._make_station("1"), song_title="First song")
+        station = self._make_station("2", f"Radio{separator}FM")
+        station.tags = [f"live{separator}jazz"]
+        h.add(station, song_title=f"Artist{separator}Title")
+
+        assert History().all() == h.all()
+        assert not (tmp_path / "history.jsonl.bak").exists()
 
     def test_add_dedupes_by_station(self):
         # BUG-11: repeated plays of the same station collapse to one entry per

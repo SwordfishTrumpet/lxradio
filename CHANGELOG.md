@@ -2,6 +2,12 @@
 
 All notable changes to lxradio will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Listening history now survives a restart when a song title, station name or tag contains a Unicode line separator (#47).
+
 ## [0.3.0] - 2026-11-06
 
 - Remove the helpers and the import that only tests reached (#41)
